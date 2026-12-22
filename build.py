@@ -106,7 +106,6 @@ def ocr_clean(s):
 # ---------------------------------------------------------------- parsing
 
 def is_section_line(line):
-    # Wikisource section titles such as "मंगलाचरण - अभंग ६"
     return bool(re.search(r"[-–—]\s*अभंग", line)) or line in ("अभंग", "अभंगे")
 
 
@@ -324,7 +323,90 @@ def first_letter(title):
 
 # ---------------------------------------------------------------- HTML
 
-CSS = (@CSS_FROM_FILE@)
+CSS = """/* तुकाराम महाराज गाथा */
+:root{
+  --bg:#fbf5ea; --card:#fffdf7; --ink:#2a1a10; --muted:#7d6654;
+  --accent:#9a3412; --accent-2:#b45309; --line:#e7d8c3; --soft:#f4e8d4;
+  --shadow:0 1px 2px rgba(80,40,10,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#15100c; --card:#1f1712; --ink:#f3e9db; --muted:#b39b86;
+    --accent:#f59e0b; --accent-2:#fbbf24; --line:#3a2c20; --soft:#2a1f17;
+    --shadow:0 1px 2px rgba(0,0,0,.4); }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Mukta","Noto Sans Devanagari","Nirmala UI",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:18px;line-height:1.65}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+header.site{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+header.site .wrap{display:flex;align-items:center;gap:12px;padding:10px 18px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.brand:hover{text-decoration:none}
+.brand svg{width:34px;height:34px;color:var(--accent);flex:none}
+.brand b{font-family:"Tiro Devanagari Marathi","Mukta",serif;font-weight:400;font-size:1.15rem;letter-spacing:.01em}
+header.site nav{margin-left:auto;display:flex;gap:14px;font-size:.92rem}
+header.site nav a{color:var(--muted)}
+header.site nav a:hover{color:var(--accent)}
+main{padding:26px 0 40px}
+h1,h2,h3{font-family:"Tiro Devanagari Marathi","Mukta",serif;font-weight:400;line-height:1.35;margin:0 0 .4em}
+h1{font-size:1.9rem}
+h2{font-size:1.35rem}
+.hero{padding:26px 0 8px;text-align:center}
+.hero .mark{width:74px;height:74px;color:var(--accent)}
+.hero h1{font-size:2.1rem;margin:.35em 0 .15em}
+.hero p{color:var(--muted);margin:.2em 0 .8em}
+.stats{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:999px;
+  padding:4px 14px;font-size:.9rem;color:var(--muted)}
+.searchbox{margin:16px 0 8px;display:flex;gap:8px}
+.searchbox input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.searchbox input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.searchbox button{font:inherit;font-size:1.05rem;padding:12px 16px;border-radius:12px;border:0;
+  background:var(--accent);color:#fff;cursor:pointer}
+.hint{color:var(--muted);font-size:.88rem;margin:6px 0 0}
+.results{margin:14px 0 0;padding:0;list-style:none}
+.results li{padding:10px 2px;border-bottom:1px solid var(--line)}
+.results li:last-child{border-bottom:0}
+.results .n{color:var(--muted);font-size:.85rem;margin-right:6px}
+.results .ex{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.chips a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
+  border-radius:999px;padding:6px 12px;font-size:.92rem;color:var(--ink);box-shadow:var(--shadow)}
+.chips a:hover{border-color:var(--accent);text-decoration:none}
+.chips .c{color:var(--muted);font-size:.8rem}
+section.block{margin:28px 0 0}
+.abhang-head .kicker{color:var(--muted);font-size:.9rem;margin:0 0 4px}
+.abhang-head h1{font-size:1.7rem;margin:.1em 0 .2em}
+.abhang-head .meta{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+.text{font-family:"Tiro Devanagari Marathi","Noto Serif Devanagari","Mukta",serif;
+  font-size:1.3rem;line-height:2.05;white-space:pre-line;background:var(--card);
+  border:1px solid var(--line);border-left:4px solid var(--accent-2);border-radius:12px;
+  padding:20px 20px 16px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+.pager{display:flex;gap:10px;justify-content:space-between;margin:22px 0 0}
+.pager a{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);
+  color:var(--ink);box-shadow:var(--shadow);font-size:.92rem}
+.pager a span{display:block;color:var(--muted);font-size:.78rem}
+.pager a.next{text-align:right}
+.pager a:hover{border-color:var(--accent);text-decoration:none}
+.list{margin:10px 0 0;padding:0;list-style:none}
+.list li{padding:8px 2px;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .n{color:var(--muted);font-size:.85rem;margin-right:6px}
+.letters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}
+.letters a{font-size:1.05rem;padding:2px 8px;border-radius:8px;color:var(--muted)}
+.letters a:hover{background:var(--soft);color:var(--accent);text-decoration:none}
+.letter-group{margin:22px 0 0}
+.letter-group h2{font-size:1.4rem;border-bottom:1px solid var(--line);padding-bottom:4px}
+footer.site{margin-top:36px;border-top:1px solid var(--line);padding:18px 0 30px;color:var(--muted);font-size:.85rem}
+footer.site p{margin:4px 0}
+.note{color:var(--muted);font-size:.88rem;margin-top:8px}
+.about p{margin:.6em 0}
+@media (max-width:480px){ .hero h1{font-size:1.75rem} h1{font-size:1.55rem} .text{font-size:1.18rem;padding:16px 16px 12px} }
+"""
 
 
 def logo_petals():
@@ -647,8 +729,7 @@ def build(out_dir, cltk_dir=None, ws_json=None, base_url=BASE_URL, verbose=True)
         "abhangs": total,
         "min": min(nums), "max": max(nums),
         "missing_count": len(missing), "missing_first": missing[:50],
-        "cltk_abhangs": cltk_count, "ws_pages_ok": ws_pages_ok,
-        "ws_filled": sup_added,
+        "cltk_abhangs": cltk_count, "ws_pages_ok": ws_pages_ok, "ws_filled": sup_added,
         "pages": total + 1 + len(VARGA) + 2,
         "built": today,
     }
