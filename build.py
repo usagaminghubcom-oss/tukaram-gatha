@@ -3,9 +3,10 @@
 """तुकाराम महाराज गाथा — static site builder.
 
 Reads Tukaram Maharaj's abhangs from the public-domain Marathi Wikisource
-dataset (cltk/marathi_text_wikisource, gatha 1-4500) and tops up 4501-4583
-from the Marathi Wikisource page for gatha 4201-4583, then writes a static
-site (one page per abhang, A-Z browse pages, search index, sitemap).
+dataset (cltk/marathi_text_wikisource, gatha 1-4500) and fills any numbers that
+are missing (or 4501+) from the current Marathi Wikisource pages for the same
+gatha, then writes a static site (one page per abhang, A-Z browse pages,
+search index, sitemap).
 """
 import argparse
 import datetime
@@ -29,13 +30,15 @@ CLTK_RANGES = [(1, 300), (301, 600), (601, 900), (901, 1200), (1201, 1500),
                (1501, 1800), (1801, 2100), (2101, 2400), (2401, 2700),
                (2701, 3000), (3001, 3300), (3301, 3600), (3601, 3900),
                (3901, 4200), (4201, 4500)]
-WS_TITLE = "तुकाराम गाथा/गाथा ४२०१ ते ४५८३"
-WS_API = ("https://mr.wikisource.org/w/api.php?action=parse&page="
-          + urllib.parse.quote(WS_TITLE)
-          + "&prop=wikitext&format=json&formatversion=2")
+WS_PAGES = [
+    "गाथा १ ते ३००", "गाथा ३०१ ते ६००", "गाथा ६०१ ते ९००",
+    "गाथा ९०१ ते १२००", "गाथा १२०१ ते १५००", "गाथा १५०१ ते १८००",
+    "गाथा १८०१ ते २१००", "गाथा २१०१ ते २४००", "गाथा २४०१ ते २७००",
+    "गाथा २७०१ ते ३०००", "गाथा ३००१ ते ३३००", "गाथा ३३०१ ते ३६००",
+    "गाथा ३६०१ ते ३९००", "गाथा ३९०१ ते ४२००", "गाथा ४२०१ ते ४५८३",
+]
 
 DEV = "०१२३४५६७८९"
-NUM_DEV = re.compile(r"^[०-९]+$")
 NUM_LAT = re.compile(r"^[0-9]+$")
 NUM_ANY = re.compile(r"^[०-९0-9]+$")
 DANDA_RE = re.compile(r"[।!?]")
@@ -93,16 +96,17 @@ def clean_text(s):
 
 
 def ocr_clean(s):
-    """Safe fixes for the common OCR slips on the Wikisource page (4501+)."""
+    """Small fixes for common OCR slips on the Wikisource pages."""
+    s = re.sub(r"([\u0915-\u0939])िH", r"\1Hि", s)
     s = s.replace("Y", "ज्ञ").replace("H", "क्त")
-    s = s.replace("ज्ञाा", "ज्ञा")
+    s = s.replace("ज्ञाा", "ज्ञा").replace("ह्म", "म्ह")
     return s
 
 
 # ---------------------------------------------------------------- parsing
 
 def is_section_line(line):
-    # Wikisource section titles such as "मंगलाचरण - अभंग ६" or "विराण्या - अभंग २५"
+    # Wikisource section titles such as "मंगलाचरण - अभंग ६"
     return bool(re.search(r"[-–—]\s*अभंग", line)) or line in ("अभंग", "अभंगे")
 
 
@@ -128,7 +132,6 @@ def parse_dataset_text(text, ocr=False):
         if is_section_line(ln):
             continue
         if re.fullmatch(r"॥\s*[०-९0-9]+\s*॥", ln):
-            # section-end marker ("॥६॥" after a section of 6 abhangs)
             continue
         if NUM_ANY.match(ln) and len(ln) <= 4:
             if cur is not None:
@@ -176,6 +179,21 @@ def parse_wikisource_wikitext(wikitext):
     if cur is not None:
         put(out, cur, buf)
     return out
+
+
+def ws_wikitext(page_title, ws_json=None):
+    if ws_json:
+        try:
+            d0 = json.loads(open(ws_json, encoding="utf-8").read())
+            t0 = d0.get("parse", {}).get("title", "")
+            if t0.endswith(page_title):
+                return d0["parse"]["wikitext"]
+        except Exception:
+            pass
+    url = ("https://mr.wikisource.org/w/api.php?action=parse&page="
+           + urllib.parse.quote("तुकाराम गाथा/" + page_title)
+           + "&prop=wikitext&format=json&formatversion=2")
+    return json.loads(fetch(url))["parse"]["wikitext"]
 
 
 # ---------------------------------------------------------------- slugs
@@ -306,90 +324,7 @@ def first_letter(title):
 
 # ---------------------------------------------------------------- HTML
 
-CSS = """/* तुकाराम महाराज गाथा */
-:root{
-  --bg:#fbf5ea; --card:#fffdf7; --ink:#2a1a10; --muted:#7d6654;
-  --accent:#9a3412; --accent-2:#b45309; --line:#e7d8c3; --soft:#f4e8d4;
-  --shadow:0 1px 2px rgba(80,40,10,.08);
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#15100c; --card:#1f1712; --ink:#f3e9db; --muted:#b39b86;
-    --accent:#f59e0b; --accent-2:#fbbf24; --line:#3a2c20; --soft:#2a1f17;
-    --shadow:0 1px 2px rgba(0,0,0,.4); }
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Mukta","Noto Sans Devanagari","Nirmala UI",system-ui,-apple-system,"Segoe UI",sans-serif;
-  font-size:18px;line-height:1.65}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-.wrap{max-width:720px;margin:0 auto;padding:0 18px}
-header.site{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
-header.site .wrap{display:flex;align-items:center;gap:12px;padding:10px 18px}
-.brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
-.brand:hover{text-decoration:none}
-.brand svg{width:34px;height:34px;color:var(--accent);flex:none}
-.brand b{font-family:"Tiro Devanagari Marathi","Mukta",serif;font-weight:400;font-size:1.15rem;letter-spacing:.01em}
-header.site nav{margin-left:auto;display:flex;gap:14px;font-size:.92rem}
-header.site nav a{color:var(--muted)}
-header.site nav a:hover{color:var(--accent)}
-main{padding:26px 0 40px}
-h1,h2,h3{font-family:"Tiro Devanagari Marathi","Mukta",serif;font-weight:400;line-height:1.35;margin:0 0 .4em}
-h1{font-size:1.9rem}
-h2{font-size:1.35rem}
-.hero{padding:26px 0 8px;text-align:center}
-.hero .mark{width:74px;height:74px;color:var(--accent)}
-.hero h1{font-size:2.1rem;margin:.35em 0 .15em}
-.hero p{color:var(--muted);margin:.2em 0 .8em}
-.stats{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:999px;
-  padding:4px 14px;font-size:.9rem;color:var(--muted)}
-.searchbox{margin:16px 0 8px;display:flex;gap:8px}
-.searchbox input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:12px;
-  border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-.searchbox input:focus{outline:2px solid var(--accent);outline-offset:1px}
-.searchbox button{font:inherit;font-size:1.05rem;padding:12px 16px;border-radius:12px;border:0;
-  background:var(--accent);color:#fff;cursor:pointer}
-.hint{color:var(--muted);font-size:.88rem;margin:6px 0 0}
-.results{margin:14px 0 0;padding:0;list-style:none}
-.results li{padding:10px 2px;border-bottom:1px solid var(--line)}
-.results li:last-child{border-bottom:0}
-.results .n{color:var(--muted);font-size:.85rem;margin-right:6px}
-.results .ex{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
-.chips a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
-  border-radius:999px;padding:6px 12px;font-size:.92rem;color:var(--ink);box-shadow:var(--shadow)}
-.chips a:hover{border-color:var(--accent);text-decoration:none}
-.chips .c{color:var(--muted);font-size:.8rem}
-section.block{margin:28px 0 0}
-.abhang-head .kicker{color:var(--muted);font-size:.9rem;margin:0 0 4px}
-.abhang-head h1{font-size:1.7rem;margin:.1em 0 .2em}
-.abhang-head .meta{color:var(--muted);font-size:.9rem;margin:0 0 14px}
-.text{font-family:"Tiro Devanagari Marathi","Noto Serif Devanagari","Mukta",serif;
-  font-size:1.3rem;line-height:2.05;white-space:pre-line;background:var(--card);
-  border:1px solid var(--line);border-left:4px solid var(--accent-2);border-radius:12px;
-  padding:20px 20px 16px;box-shadow:var(--shadow);overflow-wrap:anywhere}
-.pager{display:flex;gap:10px;justify-content:space-between;margin:22px 0 0}
-.pager a{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);
-  color:var(--ink);box-shadow:var(--shadow);font-size:.92rem}
-.pager a span{display:block;color:var(--muted);font-size:.78rem}
-.pager a.next{text-align:right}
-.pager a:hover{border-color:var(--accent);text-decoration:none}
-.list{margin:10px 0 0;padding:0;list-style:none}
-.list li{padding:8px 2px;border-bottom:1px solid var(--line)}
-.list li:last-child{border-bottom:0}
-.list .n{color:var(--muted);font-size:.85rem;margin-right:6px}
-.letters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}
-.letters a{font-size:1.05rem;padding:2px 8px;border-radius:8px;color:var(--muted)}
-.letters a:hover{background:var(--soft);color:var(--accent);text-decoration:none}
-.letter-group{margin:22px 0 0}
-.letter-group h2{font-size:1.4rem;border-bottom:1px solid var(--line);padding-bottom:4px}
-footer.site{margin-top:36px;border-top:1px solid var(--line);padding:18px 0 30px;color:var(--muted);font-size:.85rem}
-footer.site p{margin:4px 0}
-.note{color:var(--muted);font-size:.88rem;margin-top:8px}
-.about p{margin:.6em 0}
-@media (max-width:480px){ .hero h1{font-size:1.75rem} h1{font-size:1.55rem} .text{font-size:1.18rem;padding:16px 16px 12px} }
-"""
+CSS = (@CSS_FROM_FILE@)
 
 
 def logo_petals():
@@ -479,23 +414,21 @@ def build(out_dir, cltk_dir=None, ws_json=None, base_url=BASE_URL, verbose=True)
         print("after cltk:", cltk_count)
 
     sup_added = 0
-    try:
-        if ws_json:
-            raw = open(ws_json, encoding="utf-8").read()
-        else:
-            raw = fetch(WS_API)
-        d = json.loads(raw)
-        wt = d["parse"]["wikitext"]
-        sup = parse_wikisource_wikitext(wt)
-        for k, v in sup.items():
-            if 4501 <= k <= 4600 and k not in data:
-                data[k] = v
-                sup_added += 1
-    except Exception as e:
-        print("supplement skipped:", e, file=sys.stderr)
+    ws_pages_ok = 0
+    for page in WS_PAGES:
+        try:
+            wt = ws_wikitext(page, ws_json)
+            sup = parse_wikisource_wikitext(wt)
+            ws_pages_ok += 1
+            for k, v in sup.items():
+                if 1 <= k <= 4600 and k not in data:
+                    data[k] = v
+                    sup_added += 1
+        except Exception as e:
+            print("page skipped:", page, e, file=sys.stderr)
 
     if verbose:
-        print("supplement added:", sup_added)
+        print("wikisource pages ok:", ws_pages_ok, "/", len(WS_PAGES), " filled:", sup_added)
 
     nums = sorted(data.keys())
     if not nums:
@@ -714,7 +647,8 @@ def build(out_dir, cltk_dir=None, ws_json=None, base_url=BASE_URL, verbose=True)
         "abhangs": total,
         "min": min(nums), "max": max(nums),
         "missing_count": len(missing), "missing_first": missing[:50],
-        "cltk_abhangs": cltk_count, "ws_supplement_abhangs": sup_added,
+        "cltk_abhangs": cltk_count, "ws_pages_ok": ws_pages_ok,
+        "ws_filled": sup_added,
         "pages": total + 1 + len(VARGA) + 2,
         "built": today,
     }
