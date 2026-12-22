@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build the static site
-        run: python build.py --out _site
+        run: python run_build.py --out _site
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
