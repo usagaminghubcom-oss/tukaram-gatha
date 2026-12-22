@@ -1,2 +1,24 @@
-# tukaram-gatha
-तुकाराम महाराज गाथा — संत तुकाराम महाराजांचे अभंग, मराठीत. Static site: 4,583 abhangs, each with its own page, search, A–Z browse. Maker: रोहन ठाकरे.
+# तुकाराम महाराज गाथा
+
+संत तुकाराम महाराजांची अभंग गाथा — मराठीत, स्थिर (static) संकेतस्थळ.
+Live: https://usagaminghubcom-oss.github.io/tukaram-gatha/
+
+## काय आहे
+
+- ४,५८३ अभंग (क्रमांक १–४५८३), प्रत्येकाचे स्वतंत्र पान (पहिली ओळ = शीर्षक)
+- शोध: अभंग क्रमांक, पहिली ओळ / शीर्षक, किंवा अभंगातील शब्द
+- अक्षरानुसार ब्राउझ (अ–ज्ञ वर्ग)
+- sitemap.xml, robots.txt, प्रत्येक पानावर JSON-LD (Article + Book)
+
+## स्रोत
+
+- अभंग १–४५००: [cltk/marathi_text_wikisource](https://github.com/cltk/marathi_text_wikisource) (मराठी विकिस्रोतावरून घेतलेला मुक्त संग्रह; datasets/tukaramgatha)
+- अभंग ४५०१–४५८३: [मराठी विकिस्रोत — तुकाराम गाथा/गाथा ४२०१ ते ४५८३](https://mr.wikisource.org/wiki/तुकाराम_गाथा/गाथा_४२०१_ते_४५८३) (त्याच विकिस्रोत पानातून; काही ठिकाणी OCR च्या छोट्या चुका शिल्लक आहेत)
+
+दोन्ही स्रोत प्रताधिकारमुक्त (सार्वजनिक अधिकारक्षेत्र) मराठी साहित्य आहेत.
+
+## बांधणी
+
+`python build.py --out _site` — संकेतस्थळ तयार होते. GitHub Actions (`.github/workflows/deploy.yml`) प्रत्येक push वर बांधून GitHub Pages वर प्रकाशित करते.
+
+निर्माता: रोहन ठाकरे
