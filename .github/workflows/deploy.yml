@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -24,6 +24,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Pillow (favicon and og image)
+        run: pip install pillow
+      - name: Apply logo layout patch
+        run: python .github/scripts/logo_patch.py
+      - name: Commit patched build.py
+        run: |
+          if ! git diff --quiet build.py; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add build.py
+            git commit -m "Show Gatha logo on site, brand mark in footer"
+            git push
+          fi
       - name: Build the static site
         run: python run_build.py --out _site
       - name: Configure Pages
