@@ -346,7 +346,7 @@ header.site{border-bottom:1px solid var(--line);background:var(--bg);position:st
 header.site .wrap{display:flex;align-items:center;gap:12px;padding:10px 18px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
 .brand:hover{text-decoration:none}
-.brand svg{width:34px;height:34px;color:var(--accent);flex:none}
+.brand img{width:36px;height:36px;flex:none;display:block;object-fit:contain}
 .brand b{font-family:"Tiro Devanagari Marathi","Mukta",serif;font-weight:400;font-size:1.15rem;letter-spacing:.01em}
 header.site nav{margin-left:auto;display:flex;gap:14px;font-size:.92rem}
 header.site nav a{color:var(--muted)}
@@ -356,7 +356,7 @@ h1,h2,h3{font-family:"Tiro Devanagari Marathi","Mukta",serif;font-weight:400;lin
 h1{font-size:1.9rem}
 h2{font-size:1.35rem}
 .hero{padding:26px 0 8px;text-align:center}
-.hero .mark{width:74px;height:74px;color:var(--accent)}
+.hero .mark{width:min(72vw,280px);height:auto;display:block;margin:0 auto 8px;filter:drop-shadow(0 2px 6px rgba(80,40,10,.15))}
 .hero h1{font-size:2.1rem;margin:.35em 0 .15em}
 .hero p{color:var(--muted);margin:.2em 0 .8em}
 .stats{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:999px;
@@ -403,6 +403,8 @@ section.block{margin:28px 0 0}
 .letter-group h2{font-size:1.4rem;border-bottom:1px solid var(--line);padding-bottom:4px}
 footer.site{margin-top:36px;border-top:1px solid var(--line);padding:18px 0 30px;color:var(--muted);font-size:.85rem}
 footer.site p{margin:4px 0}
+footer.site .brand-mark{display:block;width:44px;height:44px;margin:8px 0 0;opacity:.85}
+@media (prefers-color-scheme: dark){ footer.site .brand-mark{filter:invert(1)} }
 .note{color:var(--muted);font-size:.88rem;margin-top:8px}
 .about p{margin:.6em 0}
 @media (max-width:480px){ .hero h1{font-size:1.75rem} h1{font-size:1.55rem} .text{font-size:1.18rem;padding:16px 16px 12px} }
@@ -419,6 +421,41 @@ def logo_petals():
 def favicon_svg():
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#9a3412"/>'
             '<g fill="#fff5e6" transform="translate(50 50) scale(.78) translate(-50 -50)">' + logo_petals() + '</g></svg>')
+
+
+def make_icons(assets_dir):
+    """Favicon, touch icon, 192 icon and og:image, built from assets/logo.webp (needs Pillow)."""
+    try:
+        from PIL import Image, ImageDraw
+    except Exception as e:
+        print("Pillow not available, extra icons skipped:", e, file=sys.stderr)
+        return
+    lp = os.path.join(assets_dir, "logo.webp")
+    if not os.path.exists(lp):
+        return
+    g = Image.open(lp).convert("RGBA")
+    cream = (251, 245, 234, 255)
+
+    def badge(size, rounded=True, pad_frac=0.06):
+        bg = Image.new("RGBA", (size, size), cream)
+        if rounded:
+            mask = Image.new("L", (size, size), 0)
+            ImageDraw.Draw(mask).rounded_rectangle(
+                [0, 0, size - 1, size - 1], radius=max(1, int(size * 0.22)), fill=255)
+            bg.putalpha(mask)
+        inner = max(1, int(size * (1 - 2 * pad_frac)))
+        gg = g.resize((inner, inner), Image.LANCZOS)
+        bg.alpha_composite(gg, ((size - inner) // 2, (size - inner) // 2))
+        return bg
+
+    badge(32).save(os.path.join(assets_dir, "favicon-32.png"))
+    badge(192).save(os.path.join(assets_dir, "logo-192.png"))
+    badge(180, rounded=False, pad_frac=0.04).save(os.path.join(assets_dir, "apple-touch-icon.png"))
+    badge(48).save(os.path.join(assets_dir, "favicon.ico"), format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
+    og = Image.new("RGB", (1200, 630), (251, 245, 234))
+    logo_og = g.resize((470, 470), Image.LANCZOS)
+    og.paste(logo_og, ((1200 - 470) // 2, (630 - 470) // 2), logo_og)
+    og.save(os.path.join(assets_dir, "og-image.jpg"), quality=88)
 
 
 def esc(s):
@@ -445,8 +482,15 @@ def page_shell(*, title, desc, canonical, root, body, jsonld=None, noindex=False
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{esc(canonical)}">
 <meta property="og:locale" content="mr_IN">
+<meta property="og:image" content="{BASE_URL}/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{esc(SITE_NAME)}">
 <meta name="theme-color" content="#fbf5ea">
-<link rel="icon" href="{root}assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="{root}assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{root}assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="{root}assets/logo-192.png">
+<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600&family=Tiro+Devanagari+Marathi&display=swap" rel="stylesheet">
@@ -454,7 +498,7 @@ def page_shell(*, title, desc, canonical, root, body, jsonld=None, noindex=False
 {head_extra}{ld}</head>
 <body>
 <header class="site"><div class="wrap">
-<a class="brand" href="{root}"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor">{logo_petals()}</g></svg><b>{esc(SITE_NAME)}</b></a>
+<a class="brand" href="{root}"><img src="{root}assets/logo.webp" alt="{esc(SITE_NAME)}" width="36" height="36"><b>{esc(SITE_NAME)}</b></a>
 <nav><a href="{root}">मुख्यपृष्ठ</a><a href="{root}#akshar">अक्षरानुसार</a><a href="{root}#shodh">शोध</a></nav>
 </div></header>
 <main><div class="wrap">
@@ -462,7 +506,8 @@ def page_shell(*, title, desc, canonical, root, body, jsonld=None, noindex=False
 </div></main>
 <footer class="site"><div class="wrap">
 <p>स्रोत: मराठी विकिस्रोत — तुकाराम गाथा (प्रताधिकारमुक्त साहित्य).</p>
-<p>निर्माता: {esc(MAKER)}</p>
+<p>Made by {esc(MAKER)}</p>
+<img class="brand-mark" src="{root}assets/brand.png" alt="{esc(MAKER)}" width="44" height="44">
 </div></footer>
 </body>
 </html>
@@ -531,12 +576,13 @@ def build(out_dir, cltk_dir=None, ws_json=None, base_url=BASE_URL, verbose=True)
     os.makedirs(assets)
     with open(os.path.join(assets, "style.css"), "w", encoding="utf-8") as f:
         f.write(CSS)
-    with open(os.path.join(assets, "logo.svg"), "w", encoding="utf-8") as f:
-        f.write(favicon_svg())
     src_assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
-    src_js = os.path.join(src_assets, "app.js")
-    if os.path.exists(src_js):
-        shutil.copyfile(src_js, os.path.join(assets, "app.js"))
+    if os.path.isdir(src_assets):
+        for fn in sorted(os.listdir(src_assets)):
+            sp = os.path.join(src_assets, fn)
+            if os.path.isfile(sp) and fn != "style.css":
+                shutil.copyfile(sp, os.path.join(assets, fn))
+    make_icons(assets)
     with open(os.path.join(out_dir, ".nojekyll"), "w", encoding="utf-8") as f:
         f.write("")
 
@@ -555,7 +601,7 @@ def build(out_dir, cltk_dir=None, ws_json=None, base_url=BASE_URL, verbose=True)
     home_desc = (f"तुकाराम महाराज यांची संपूर्ण गाथा मराठीत — {total_dev} अभंग. अभंग क्रमांकाने, अक्षरानुसार "
                  f"(अ–ज्ञ) किंवा अभंगातील शब्दाने शोधा. प्रत्येक अभंगाचे स्वतंत्र पान.")
     home_body = f"""<div class="hero">
-<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor">{logo_petals()}</g></svg>
+<img class="mark" src="assets/logo.webp" alt="{esc(SITE_NAME)}" width="300" height="300">
 <h1>{esc(SITE_NAME)}</h1>
 <p>संत तुकाराम महाराजांचे अभंग — संपूर्ण गाथा, मराठीत</p>
 <span class="stats">एकूण {total_dev} अभंग</span>
