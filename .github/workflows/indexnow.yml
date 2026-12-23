@@ -2,6 +2,19 @@ name: Submit URLs to IndexNow
 
 on:
   workflow_dispatch:
+    inputs:
+      start:
+        description: "First URL index from sitemap (0 = start)"
+        required: false
+        default: "0"
+      count:
+        description: "How many URLs to submit (0 = all remaining)"
+        required: false
+        default: "0"
+      batch:
+        description: "URLs per IndexNow request"
+        required: false
+        default: "500"
 
 jobs:
   submit:
@@ -10,4 +23,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Submit URLs to IndexNow
+        env:
+          START: ${{ inputs.start }}
+          COUNT: ${{ inputs.count }}
+          BATCH: ${{ inputs.batch }}
         run: python3 .github/scripts/indexnow_submit.py
