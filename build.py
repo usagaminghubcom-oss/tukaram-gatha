@@ -496,7 +496,9 @@ def page_shell(*, title, desc, canonical, root, body, jsonld=None, noindex=False
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600&family=Tiro+Devanagari+Marathi&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{root}assets/style.css">
-{head_extra}{ld}</head>
+{head_extra}{ld}<script>(function(s){{s.dataset.zone='12550667',s.src='https://nap5k.com/tag.min.js'}})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+<script>(function(s){{s.dataset.zone='12550671',s.src='https://n6wxm.com/vignette.min.js'}})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+</head>
 <body>
 <header class="site"><div class="wrap">
 <a class="brand" href="{root}"><img src="{root}assets/logo.webp" alt="{esc(SITE_NAME)}" width="36" height="36"><b>{esc(SITE_NAME)}</b></a>
