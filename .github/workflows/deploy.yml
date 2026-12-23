@@ -32,13 +32,15 @@ jobs:
         run: python .github/scripts/fix_build.py
       - name: Apply logo layout patch
         run: python .github/scripts/logo_patch.py
+      - name: Add Monetag ad zone scripts to build.py
+        run: python .github/scripts/monetag_zones.py
       - name: Commit patched build.py
         run: |
           if ! git diff --quiet build.py; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add build.py
-            git commit -m "Site build: logo layout and Monetag verification meta tag"
+            git commit -m "Site build: logo layout, Monetag verification meta tag and ad zones"
             git push
           fi
       - name: Build the static site
