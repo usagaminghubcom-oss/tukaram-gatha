@@ -2,6 +2,7 @@
 """Submit the site's URLs to IndexNow (Bing, Yandex, Seznam and partners)."""
 import json
 import re
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -44,27 +45,45 @@ def main():
     if SITEMAP not in urllist:
         urllist.append(SITEMAP)
 
-    payload = {
+    payload = json.dumps({
         "host": "usagaminghubcom-oss.github.io",
         "key": KEY,
         "keyLocation": KEY_LOC,
         "urlList": urllist,
-    }
-    data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        "https://api.indexnow.org/indexnow",
-        data=data,
-        method="POST",
-        headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": UA["User-Agent"]},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            print("IndexNow status:", r.status)
-            print("IndexNow body:", r.read().decode("utf-8", errors="replace")[:2000])
-    except urllib.error.HTTPError as e:
-        print("IndexNow HTTPError:", e.code, e.read().decode("utf-8", errors="replace")[:2000])
-        raise SystemExit(1)
-    print("submitted urls:", len(urllist), "first:", urllist[0], "last:", urllist[-1])
+    }).encode("utf-8")
+
+    ok = False
+    for attempt in range(1, 13):
+        req = urllib.request.Request(
+            "https://api.indexnow.org/indexnow",
+            data=payload,
+            method="POST",
+            headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": UA["User-Agent"]},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                print("IndexNow status:", r.status)
+                print("IndexNow body:", r.read().decode("utf-8", errors="replace")[:2000])
+                ok = True
+                break
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")
+            print("IndexNow attempt", attempt, "HTTPError:", e.code, body[:500])
+            if "SiteVerificationNotCompleted" in body and attempt < 12:
+                time.sleep(30)
+                continue
+            if e.code == 429 and attempt < 12:
+                time.sleep(60)
+                continue
+            break
+        except Exception as e:
+            print("IndexNow attempt", attempt, "error:", e)
+            if attempt < 12:
+                time.sleep(30)
+                continue
+            break
+
+    print("submitted urls:", len(urllist), "first:", urllist[0], "last:", urllist[-1], "IndexNow ok:", ok)
 
     quoted = urllib.parse.quote(SITEMAP, safe="")
     for ping in [
@@ -78,6 +97,9 @@ def main():
             print("Bing ping", ping.split("?")[0], "-> HTTP", e.code)
         except Exception as e:
             print("Bing ping", ping.split("?")[0], "error:", e)
+
+    if not ok:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
