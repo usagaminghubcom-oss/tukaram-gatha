@@ -36,7 +36,7 @@ jobs:
             git add build.py
             git commit -m "Show Gatha logo on site, brand mark in footer"
             git push
-        fi
+          fi
       - name: Build the static site
         run: python run_build.py --out _site
       - name: Add IndexNow key file to site root
