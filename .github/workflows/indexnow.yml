@@ -1,0 +1,13 @@
+name: Submit URLs to IndexNow
+
+on:
+  workflow_dispatch:
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Submit URLs to IndexNow
+        run: python3 .github/scripts/indexnow_submit.py

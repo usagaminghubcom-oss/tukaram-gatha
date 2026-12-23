@@ -39,6 +39,8 @@ jobs:
           fi
       - name: Build the static site
         run: python run_build.py --out _site
+      - name: Add IndexNow key file to site root
+        run: cp d48a33a1832f4b4e24d0128a2b24e70f.txt _site/d48a33a1832f4b4e24d0128a2b24e70f.txt
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
